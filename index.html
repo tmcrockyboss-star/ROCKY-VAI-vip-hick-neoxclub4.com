@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Rocky Bhai TMC 1703 Cyber Bot</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+            background: #050508;
+        }
+
+        #bg-frame {
+            width: 100%;
+            height: 100%;
+            border: none;
+            display: block;
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 1;
+            background: #0a0a0f;
+        }
+
+        #bird-wrapper {
+            position: fixed;
+            top: 32px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 99999;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+
+        .wing-svg {
+            width: 96px;
+            height: 114px;
+        }
+
+        @keyframes wingColorCycle {
+            0% { filter: hue-rotate(0deg) drop-shadow(0 0 10px #00f0ff); }
+            25% { filter: hue-rotate(90deg) drop-shadow(0 0 10px #00ff88); }
+            50% { filter: hue-rotate(180deg) drop-shadow(0 0 10px #ffee00); }
+            75% { filter: hue-rotate(270deg) drop-shadow(0 0 10px #a855f7); }
+            100% { filter: hue-rotate(360deg) drop-shadow(0 0 10px #00f0ff); }
+        }
+
+        .wing-left {
+            transform-origin: 95% 55%;
+            animation: flapLeft 0.65s infinite alternate ease-in-out, wingColorCycle 7s linear infinite;
+            margin-right: -10px;
+        }
+
+        .wing-right {
+            transform-origin: 5% 55%;
+            animation: flapRight 0.65s infinite alternate ease-in-out, wingColorCycle 7s linear infinite;
+            margin-left: -10px;
+        }
+
+        @keyframes flapLeft {
+            0% { transform: rotate(20deg) scaleY(1); }
+            100% { transform: rotate(-24deg) scaleY(0.86); }
+        }
+
+        @keyframes flapRight {
+            0% { transform: rotate(-20deg) scaleY(1); }
+            100% { transform: rotate(24deg) scaleY(0.86); }
+        }
+
+        @keyframes shimmerBar {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 300% 50%; }
+        }
+
+        @keyframes sevenColorCycle {
+            0%   { color: #ff1e56; text-shadow: 0 0 10px rgba(255, 30, 86, 0.85); }
+            16%  { color: #ff8c00; text-shadow: 0 0 10px rgba(255, 140, 0, 0.85); }
+            33%  { color: #ffee00; text-shadow: 0 0 10px rgba(255, 238, 0, 0.85); }
+            50%  { color: #00ff88; text-shadow: 0 0 10px rgba(0, 255, 136, 0.85); }
+            66%  { color: #00e1ff; text-shadow: 0 0 10px rgba(0, 225, 255, 0.85); }
+            83%  { color: #5b8cff; text-shadow: 0 0 10px rgba(91, 140, 255, 0.85); }
+            100% { color: #d946ef; text-shadow: 0 0 10px rgba(217, 70, 239, 0.85); }
+        }
+
+        @keyframes innerBgCycle {
+            0%   { background: linear-gradient(135deg, #1b0b2e, #0d1b38); border-color: rgba(255, 0, 128, 0.45); }
+            33%  { background: linear-gradient(135deg, #0b262e, #1a1038); border-color: rgba(0, 240, 255, 0.45); }
+            66%  { background: linear-gradient(135deg, #29140c, #0f2429); border-color: rgba(255, 238, 0, 0.45); }
+            100% { background: linear-gradient(135deg, #1b0b2e, #0d1b38); border-color: rgba(255, 0, 128, 0.45); }
+        }
+
+        @keyframes clockRimCycle {
+            0%   { border-color: #ff1e56; box-shadow: 0 0 10px rgba(255, 30, 86, 0.75); }
+            25%  { border-color: #ffee00; box-shadow: 0 0 10px rgba(255, 238, 0, 0.75); }
+            50%  { border-color: #00ff88; box-shadow: 0 0 10px rgba(0, 255, 136, 0.75); }
+            75%  { border-color: #00e1ff; box-shadow: 0 0 10px rgba(0, 225, 255, 0.75); }
+            100% { border-color: #ff1e56; box-shadow: 0 0 10px rgba(255, 30, 86, 0.75); }
+        }
+
+        @keyframes colorSweepFlow {
+            0%   { background-position: 0% 50%; filter: hue-rotate(0deg); }
+            50%  { background-position: 100% 50%; filter: hue-rotate(180deg); }
+            100% { background-position: 0% 50%; filter: hue-rotate(360deg); }
+        }
+
+        @keyframes stickerBounceCycle {
+            0%   { filter: hue-rotate(0deg) drop-shadow(0 0 7px rgba(0, 240, 255, 0.85)); transform: translateY(0px) scale(1); }
+            50%  { filter: hue-rotate(180deg) drop-shadow(0 0 11px rgba(255, 238, 0, 0.95)); transform: translateY(-2px) scale(1.1); }
+            100% { filter: hue-rotate(360deg) drop-shadow(0 0 7px rgba(0, 240, 255, 0.85)); transform: translateY(0px) scale(1); }
+        }
+
+        .glow-border {
+            position: relative;
+            padding: 2.5px;
+            border-radius: 14px;
+            overflow: hidden;
+            z-index: 2;
+            box-shadow: 0 0 16px rgba(0, 240, 255, 0.45), 0 0 24px rgba(255, 0, 128, 0.35);
+        }
+
+        .glow-border::before {
+            content: "";
+            position: absolute;
+            top: -60%;
+            left: -60%;
+            width: 220%;
+            height: 220%;
+            background: conic-gradient(
+                #ff0000, #ff7f00, #ffff00, #00ff00, #00ffff, #0055ff, #9400d3, #ff0088, #ff0000
+            );
+            animation: spinLight 2.4s linear infinite;
+            z-index: -1;
+        }
+
+        @keyframes spinLight {
+            100% { transform: rotate(360deg); }
+        }
+
+        #bird-box {
+            width: 206px;
+            background: #090c16;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 8px 22px rgba(0, 0, 0, 0.9);
+        }
+
+        #drag-head {
+            background: linear-gradient(90deg, #ff0055, #ff9900, #ffee00, #00ff88, #00ccff, #9900ff, #ff0055);
+            background-size: 300% 100%;
+            animation: shimmerBar 2.5s linear infinite;
+            color: #070910;
+            padding: 5px 7px;
+            font-size: 10px;
+            font-weight: 900;
+            text-align: center;
+            cursor: move;
+            letter-spacing: 0.4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+
+        .bot-badge {
+            font-size: 8px;
+            padding: 1px 4px;
+            border-radius: 999px;
+            background: rgba(9, 12, 22, 0.85);
+            color: #00f0ff;
+            font-weight: 900;
+            letter-spacing: 0.3px;
+        }
+
+        #box-body {
+            padding: 6px;
+            text-align: center;
+            animation: innerBgCycle 6s ease-in-out infinite;
+        }
+
+        #pw-input {
+            width: 100%;
+            padding: 6px;
+            border-radius: 7px;
+            border: 2px solid #00f0ff;
+            background: rgba(9, 13, 24, 0.92);
+            color: #ffffff;
+            font-size: 12px;
+            font-weight: 800;
+            text-align: center;
+            outline: none;
+            margin-bottom: 6px;
+        }
+
+        #unlock-btn {
+            width: 100%;
+            padding: 6px;
+            border: none;
+            border-radius: 7px;
+            background: linear-gradient(90deg, #ff0055, #ff7700, #00cc66, #0099ff, #8800ff);
+            background-size: 250% 100%;
+            animation: shimmerBar 2s linear infinite;
+            color: #ffffff;
+            font-weight: 900;
+            font-size: 11px;
+            cursor: pointer;
+            letter-spacing: 0.5px;
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+        }
+
+        #err-msg {
+            font-size: 10px;
+            color: #ff5577;
+            margin-top: 4px;
+            min-height: 13px;
+            font-weight: 700;
+        }
+
+        #top-status-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: linear-gradient(120deg, rgba(255, 0, 128, 0.16), rgba(0, 240, 255, 0.14), rgba(168, 85, 247, 0.16));
+            background-size: 250% 250%;
+            animation: colorSweepFlow 5s ease infinite;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 8px;
+            padding: 5px 7px;
+            margin-bottom: 5px;
+        }
+
+        #left-timer-box {
+            text-align: left;
+        }
+
+        #live-bd-time {
+            font-size: 12px;
+            font-weight: 900;
+            color: #f8fafc;
+            line-height: 1.1;
+            letter-spacing: 0.2px;
+        }
+
+        #timer-sec {
+            font-size: 15px;
+            font-weight: 900;
+            line-height: 1.1;
+            margin-top: 1px;
+            animation: sevenColorCycle 4s linear infinite;
+        }
+
+        #mini-clock-wrapper {
+            position: relative;
+            width: 30px;
+            height: 30px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid #00f0ff;
+            border-radius: 50%;
+            background: #090d18;
+            animation: clockRimCycle 4s linear infinite;
+        }
+
+        #mini-clock-hand {
+            position: absolute;
+            width: 2px;
+            height: 10px;
+            background: linear-gradient(to top, #ff0055, #ffee00);
+            top: 3px;
+            left: 50%;
+            transform-origin: bottom center;
+            transform: translateX(-50%) rotate(0deg);
+            border-radius: 2px;
+        }
+
+        #mini-clock-dot {
+            width: 4px;
+            height: 4px;
+            background: #ffffff;
+            border-radius: 50%;
+            z-index: 2;
+        }
+
+        #result-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 3px;
+            background: linear-gradient(120deg, rgba(255, 30, 86, 0.2), rgba(0, 225, 255, 0.18), rgba(255, 238, 0, 0.16));
+            background-size: 250% 250%;
+            animation: colorSweepFlow 4.5s ease infinite;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 8px;
+            padding: 5px 6px;
+            margin-bottom: 5px;
+        }
+
+        #res-text {
+            font-size: 17px;
+            font-weight: 900;
+            font-style: italic;
+        }
+
+        .mid-stickers {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            font-size: 13px;
+            line-height: 1;
+            flex: 1;
+            animation: stickerBounceCycle 2.8s ease-in-out infinite;
+        }
+
+        #res-num {
+            font-size: 19px;
+            font-weight: 900;
+            padding: 1px 6px;
+            border-radius: 5px;
+            background: rgba(0, 0, 0, 0.6);
+        }
+
+        #period-box {
+            background: linear-gradient(120deg, rgba(121, 40, 202, 0.24), rgba(0, 112, 243, 0.22), rgba(255, 0, 128, 0.22));
+            background-size: 250% 250%;
+            animation: colorSweepFlow 5.5s ease infinite;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 7px;
+            padding: 4px 5px;
+        }
+
+        .period-top-strip {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 3px;
+            margin-bottom: 1px;
+            padding: 0 2px;
+        }
+
+        #period-label {
+            font-size: 7px;
+            color: #e2e8f0;
+            opacity: 0.92;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 800;
+        }
+
+        .period-stickers {
+            display: flex;
+            align-items: center;
+            gap: 2px;
+            font-size: 12px;
+            line-height: 1;
+            animation: stickerBounceCycle 3.2s ease-in-out infinite;
+        }
+
+        #period-num {
+            font-size: 11px;
+            font-weight: 900;
+            letter-spacing: 0.4px;
+            animation: sevenColorCycle 4.5s linear infinite;
+        }
+    </style>
+</head>
+<body>
+
+    <iframe id="bg-frame" src="https://neoxclub4.com/register?inviteCode=4ULWLCN&from=app"></iframe>
+
+    <div id="bird-wrapper">
+        <svg class="wing-svg wing-left" viewBox="0 0 140 160" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <linearGradient id="featheredWingL" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#00f5d4"/>
+                    <stop offset="30%" stop-color="#00bbf9"/>
+                    <stop offset="65%" stop-color="#9b5de5"/>
+                    <stop offset="100%" stop-color="#ff9e00"/>
+                </linearGradient>
+                <radialGradient id="plumeEyeL" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="#090d16"/>
+                    <stop offset="38%" stop-color="#00e1ff"/>
+                    <stop offset="70%" stop-color="#00ff88"/>
+                    <stop offset="100%" stop-color="#ffee00"/>
+                </radialGradient>
+            </defs>
+            <path d="M128,80 C105,30 68,8 22,16 L34,30 L12,34 L28,48 L8,56 L26,68 L6,80 L26,90 L10,104 L32,108 L18,124 L42,122 L34,140 L60,130 L56,148 C84,136 108,112 128,92 Z"
+                  fill="url(#featheredWingL)" stroke="#f8fafc" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M116,78 C92,46 62,32 32,34 M114,82 C88,64 58,58 26,64 M112,86 C86,84 58,86 28,96 M110,90 C86,102 62,110 38,122"
+                  stroke="#ffffff" stroke-width="1.4" stroke-opacity="0.7" fill="none" stroke-linecap="round"/>
+            <circle cx="38" cy="36" r="6.5" fill="url(#plumeEyeL)"/>
+            <circle cx="28" cy="66" r="6.5" fill="url(#plumeEyeL)"/>
+            <circle cx="32" cy="96" r="6.5" fill="url(#plumeEyeL)"/>
+            <circle cx="48" cy="120" r="6" fill="url(#plumeEyeL)"/>
+        </svg>
+
+        <div class="glow-border">
+            <div id="bird-box">
+                <div id="drag-head">
+                    <span>🤖 ROCKY BHAI TMC</span>
+                    <span class="bot-badge">BOT</span>
+                </div>
+                <div id="box-body">
+                    <input type="text" id="pw-input" placeholder="Password" autocomplete="off">
+                    <button type="button" id="unlock-btn">UNLOCK</button>
+                    <div id="err-msg"></div>
+                </div>
+            </div>
+        </div>
+
+        <svg class="wing-svg wing-right" viewBox="0 0 140 160" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <linearGradient id="featheredWingR" x1="100%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#00f5d4"/>
+                    <stop offset="30%" stop-color="#00bbf9"/>
+                    <stop offset="65%" stop-color="#9b5de5"/>
+                    <stop offset="100%" stop-color="#ff9e00"/>
+                </linearGradient>
+                <radialGradient id="plumeEyeR" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="#090d16"/>
+                    <stop offset="38%" stop-color="#00e1ff"/>
+                    <stop offset="70%" stop-color="#00ff88"/>
+                    <stop offset="100%" stop-color="#ffee00"/>
+                </radialGradient>
+            </defs>
+            <g transform="translate(140,0) scale(-1,1)">
+                <path d="M128,80 C105,30 68,8 22,16 L34,30 L12,34 L28,48 L8,56 L26,68 L6,80 L26,90 L10,104 L32,108 L18,124 L42,122 L34,140 L60,130 L56,148 C84,136 108,112 128,92 Z"
+                      fill="url(#featheredWingR)" stroke="#f8fafc" stroke-width="2" stroke-linejoin="round"/>
+                <path d="M116,78 C92,46 62,32 32,34 M114,82 C88,64 58,58 26,64 M112,86 C86,84 58,86 28,96 M110,90 C86,102 62,110 38,122"
+                      stroke="#ffffff" stroke-width="1.4" stroke-opacity="0.7" fill="none" stroke-linecap="round"/>
+                <circle cx="38" cy="36" r="6.5" fill="url(#plumeEyeR)"/>
+                <circle cx="28" cy="66" r="6.5" fill="url(#plumeEyeR)"/>
+                <circle cx="32" cy="96" r="6.5" fill="url(#plumeEyeR)"/>
+                <circle cx="48" cy="120" r="6" fill="url(#plumeEyeR)"/>
+            </g>
+        </svg>
+    </div>
+
+    <script>
+        const START_PERIOD = "20261225100051902";
+        const FIXED_START_MS = new Date("2026-12-25T21:50:00+06:00").getTime();
+        const BASE_SLOT = Math.floor(FIXED_START_MS / 1000 / 30);
+
+        const cyclePattern = [
+            { num: 8, label: "Big", color: "#00ffcc" },
+            { num: 1, label: "Small", color: "#ff0088" },
+            { num: 5, label: "Big", color: "#00ddff" },
+            { num: 3, label: "Small", color: "#ffcc00" },
+            { num: 9, label: "Big", color: "#ff3300" },
+            { num: 4, label: "Small", color: "#aa00ff" }
+        ];
+
+        let timerInterval = null;
+        let lastSpokenSlot = null;
+
+        function pickBanglaVoice() {
+            if (!("speechSynthesis" in window)) return null;
+            const voices = window.speechSynthesis.getVoices() || [];
+            if (!voices.length) return null;
+            return (
+                voices.find((v) => /^bn/i.test(v.lang)) ||
+                voices.find((v) => /bangla|bengali/i.test(v.name)) ||
+                null
+            );
+        }
+
+        function speakBangla(text, onEndCallback) {
+            try {
+                if (!("speechSynthesis" in window)) {
+                    if (typeof onEndCallback === "function") onEndCallback();
+                    return;
+                }
+                window.speechSynthesis.cancel();
+                const msg = new SpeechSynthesisUtterance(text);
+                const selectedVoice = pickBanglaVoice();
+                if (selectedVoice) {
+                    msg.voice = selectedVoice;
+                    msg.lang = selectedVoice.lang;
+                } else {
+                    msg.lang = "bn-BD";
+                }
+                msg.rate = 0.95;
+                msg.pitch = 1.0;
+                msg.volume = 1.0;
+                if (typeof onEndCallback === "function") {
+                    msg.onend = onEndCallback;
+                    msg.onerror = onEndCallback;
+                }
+                window.speechSynthesis.speak(msg);
+            } catch (e) {
+                if (typeof onEndCallback === "function") onEndCallback();
+            }
+        }
+
+        function speakUnlockIntro(label) {
+            const introText = "রকি ভাইয়ের হ্যাক ১০০% সেভেন স্টেপ মেইনটেইন কাজ করে।";
+            const isSmall = label === "Small";
+            const banglaWord = isSmall ? "স্মল" : "বিগ";
+            const predText = `রকি ভাই, এটা ${banglaWord} আসার চান্স আছে, একটা ${banglaWord} এ এন্ট্রি নাও।`;
+
+            speakBangla(introText, () => {
+                setTimeout(() => {
+                    speakBangla(predText);
+                }, 250);
+            });
+        }
+
+        function speakAnnouncement(label) {
+            const isSmall = label === "Small";
+            const banglaWord = isSmall ? "স্মল" : "বিগ";
+            const text = `রকি ভাই, এটা ${banglaWord} আসার চান্স আছে, একটা ${banglaWord} এ এন্ট্রি নাও।`;
+            speakBangla(text);
+        }
+
+        if ("speechSynthesis" in window && typeof window.speechSynthesis.addEventListener === "function") {
+            window.speechSynthesis.addEventListener("voiceschanged", () => {
+                pickBanglaVoice();
+            });
+        }
+
+        function computePeriod(elapsedSlots) {
+            try {
+                return (BigInt(START_PERIOD) + BigInt(elapsedSlots)).toString();
+            } catch (e) {
+                return String(Number(START_PERIOD) + elapsedSlots);
+            }
+        }
+
+        function getCurrentPatternData() {
+            const now = new Date();
+            const nowSlot = Math.floor(now.getTime() / 1000 / 30);
+            const elapsedSlots = Math.max(0, nowSlot - BASE_SLOT);
+            return {
+                now,
+                nowSlot,
+                elapsedSlots,
+                current: cyclePattern[elapsedSlots % cyclePattern.length]
+            };
+        }
+
+        function updateState(skipSpeech = false) {
+            const { now, nowSlot, elapsedSlots, current } = getCurrentPatternData();
+
+            const bdOffsetMs = 6 * 60 * 60 * 1000;
+            const bdDate = new Date(now.getTime() + bdOffsetMs);
+            const hh = bdDate.getUTCHours();
+            const min = bdDate.getUTCMinutes();
+            const sec = bdDate.getUTCSeconds();
+
+            const ampm = hh >= 12 ? "PM" : "AM";
+            const hh12 = String(hh % 12 || 12).padStart(2, "0");
+            const timeStr = `${hh12}:${String(min).padStart(2, "0")}:${String(sec).padStart(2, "0")} ${ampm}`;
+
+            const remain = 30 - (sec % 30);
+            const periodValue = computePeriod(elapsedSlots);
+
+            const degrees = (30 - remain) * 12;
+            const hand = document.getElementById("mini-clock-hand");
+            if (hand) hand.style.transform = `translateX(-50%) rotate(${degrees}deg)`;
+
+            const timerEl = document.getElementById("timer-sec");
+            const bdEl = document.getElementById("live-bd-time");
+            const textEl = document.getElementById("res-text");
+            const numEl = document.getElementById("res-num");
+            const periodNumEl = document.getElementById("period-num");
+
+            if (timerEl) timerEl.innerText = String(remain).padStart(2, "0") + "s";
+            if (bdEl) bdEl.innerText = timeStr;
+
+            if (textEl) {
+                textEl.innerText = current.label;
+                textEl.style.color = current.color;
+                textEl.style.textShadow = `0 0 10px ${current.color}`;
+            }
+
+            if (numEl) {
+                numEl.innerText = current.num;
+                numEl.style.color = current.color;
+            }
+
+            if (periodNumEl) periodNumEl.innerText = periodValue;
+
+            if (!skipSpeech && lastSpokenSlot !== nowSlot) {
+                lastSpokenSlot = nowSlot;
+                speakAnnouncement(current.label);
+            }
+        }
+
+        function unlockBox() {
+            const inputEl = document.getElementById("pw-input");
+            const errEl = document.getElementById("err-msg");
+            const boxBody = document.getElementById("box-body");
+            if (!inputEl || !boxBody) return;
+
+            const entered = inputEl.value.trim().toUpperCase();
+            if (entered === "ROCKY25") {
+                boxBody.innerHTML = `
+                    <div id="top-status-row">
+                        <div id="left-timer-box">
+                            <div id="live-bd-time">--:--:--</div>
+                            <div id="timer-sec">30s</div>
+                        </div>
+                        <div id="mini-clock-wrapper" title="Clock Hand">
+                            <div id="mini-clock-hand"></div>
+                            <div id="mini-clock-dot"></div>
+                        </div>
+                    </div>
+
+                    <div id="result-row">
+                        <span id="res-text">Big</span>
+                        <span class="mid-stickers">💎👑🤖</span>
+                        <span id="res-num">8</span>
+                    </div>
+
+                    <div id="period-box">
+                        <div class="period-top-strip">
+                            <span id="period-label">Period No</span>
+                            <span class="period-stickers">☠️💀👑👑</span>
+                        </div>
+                        <div id="period-num">${START_PERIOD}</div>
+                    </div>
+                `;
+
+                const { nowSlot, current } = getCurrentPatternData();
+                lastSpokenSlot = nowSlot;
+                updateState(true);
+                speakUnlockIntro(current.label);
+
+                if (timerInterval) clearInterval(timerInterval);
+                timerInterval = setInterval(() => updateState(false), 150);
+            } else if (errEl) {
+                errEl.innerText = "Wrong Password!";
+            }
+        }
+
+        (function () {
+            const btn = document.getElementById("unlock-btn");
+            const input = document.getElementById("pw-input");
+
+            if (btn) {
+                btn.addEventListener("click", unlockBox);
+                btn.addEventListener("touchend", function (e) {
+                    e.preventDefault();
+                    unlockBox();
+                }, { passive: false });
+            }
+
+            if (input) {
+                input.addEventListener("keydown", function (e) {
+                    if (e.key === "Enter") {
+                        e.preventDefault();
+                        unlockBox();
+                    }
+                });
+            }
+        })();
+
+        (function () {
+            const wrapper = document.getElementById("bird-wrapper");
+            const head = document.getElementById("drag-head");
+            let isDragging = false, startX = 0, startY = 0;
+
+            head.addEventListener("mousedown", (e) => {
+                isDragging = true;
+                wrapper.style.transform = "none";
+                startX = e.clientX - wrapper.offsetLeft;
+                startY = e.clientY - wrapper.offsetTop;
+            });
+
+            document.addEventListener("mousemove", (e) => {
+                if (!isDragging) return;
+                wrapper.style.left = (e.clientX - startX) + "px";
+                wrapper.style.top = (e.clientY - startY) + "px";
+            });
+
+            document.addEventListener("mouseup", () => { isDragging = false; });
+
+            head.addEventListener("touchstart", (e) => {
+                const t = e.touches[0];
+                isDragging = true;
+                wrapper.style.transform = "none";
+                startX = t.clientX - wrapper.offsetLeft;
+                startY = t.clientY - wrapper.offsetTop;
+            }, { passive: true });
+
+            document.addEventListener("touchmove", (e) => {
+                if (!isDragging) return;
+                const t = e.touches[0];
+                wrapper.style.left = (t.clientX - startX) + "px";
+                wrapper.style.top = (t.clientY - startY) + "px";
+            }, { passive: true });
+
+            document.addEventListener("touchend", () => { isDragging = false; });
+        })();
+    </script>
+</body>
+</html>
